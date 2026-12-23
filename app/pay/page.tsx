@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import Page from "@/components/Page";
+import { hoursText, isDone, money, round2, summarize } from "@/lib/calc";
+import { addDays, formatRange, payPeriod, toKey } from "@/lib/dates";
+import { deductions, LATEST_YEAR } from "@/lib/payroll";
+import { updateData, useNow } from "@/lib/store";
+import type { AppData, PayStub } from "@/lib/types";
+
+export default function PayPage() {
+  return <Page>{(data) => <Pay data={data} />}</Page>;
+}
+
+function Pay({ data }: { data: AppData }) {
+  const now = useNow();
+  const [picked, setPicked] = useState("");
+  const [date, setDate] = useState("");
+  const job = data.jobs.find((j) => j.id === picked) ?? data.jobs.find((j) => !j.archived)!;
+  const period = payPeriod(job, date || toKey(new Date(now)));
+
+  const shifts = data.shifts.filter((s) => s.jobId === job.id && s.date >= period.start && s.date <= period.end && isDone(s, now));
+  const sum = summarize(shifts);
+  const chequeTips = job.tipsPaid === "cheque" ? sum.tips : 0;
+  const directTips = round2(sum.tips - chequeTips);
+  const vacation = job.vacationPay ? round2(sum.wages * 0.04) : 0;
+  const gross = round2(sum.wages + vacation + chequeTips);
+  const year = Number(period.end.slice(0, 4));
+  const d = deductions(gross, job.payFrequency, data.settings.province, year);
+  const stub = data.stubs.find((s) => s.jobId === job.id && s.periodStart === period.start);
+
+  return (
+    <>
+      <h1 className="mb-4 text-2xl font-bold">Pay</h1>
+      {data.jobs.length > 1 && (
+        <div className="mb-4">
+          <label className="label" htmlFor="pay-job">Job</label>
+          <select id="pay-job" className="field" value={job.id} onChange={(e) => { setPicked(e.target.value); setDate(""); }}>
+            {data.jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
+          </select>
+        </div>
+      )}
+      <section className="card">
+        <div className="flex items-center justify-between">
+          <button type="button" className="link" onClick={() => setDate(addDays(period.start, -1))}>Previous</button>
+          <p className="font-semibold">{formatRange(period.start, period.end)}</p>
+          <button type="button" className="link" onClick={() => setDate(addDays(period.end, 1))}>Next</button>
+        </div>
+        <dl className="mt-2 divide-y divide-neutral-200">
+          <Line name={`Wages, ${hoursText(sum.hours)}`} value={sum.wages} />
+          {job.vacationPay && <Line name="Vacation pay, 4%" value={vacation} />}
+          {chequeTips !== 0 && <Line name="Tips on cheque" value={chequeTips} />}
+          <Line name="CPP" value={-d.cpp} />
+          <Line name="EI" value={-d.ei} />
+          <Line name="Federal tax" value={-d.federal} />
+          {data.settings.province === "ON" && <Line name="Ontario tax" value={-d.provincial} />}
+          <Line name="Cheque, estimated" value={d.net} bold />
+          {directTips !== 0 && <Line name="Tips paid to you" value={directTips} />}
+          {directTips !== 0 && <Line name="In your pocket" value={round2(d.net + directTips)} bold />}
+        </dl>
+        <p className="mt-3 text-sm text-neutral-600">
+          An estimate, not tax advice. Overtime and holiday pay aren&apos;t included.
+          {data.settings.province !== "ON" && " Provincial tax isn't included for your province yet, so your cheque will be lower."}
+          {directTips !== 0 && " Tips count as income, so you report them at tax time even when nothing was taken off."}
+          {year > LATEST_YEAR && ` Rates for ${year} aren't in the app yet, so this uses ${LATEST_YEAR}.`}
+        </p>
+      </section>
+      <StubCheck key={`${job.id}-${period.start}`} jobId={job.id} periodStart={period.start} stub={stub} hours={sum.hours} gross={gross} net={d.net} />
+    </>
+  );
+}
+
+function Line({ name, value, bold }: { name: string; value: number; bold?: boolean }) {
+  return (
+    <div className={`flex justify-between py-2 ${bold ? "text-lg font-bold" : ""}`}>
+      <dt>{name}</dt><dd>{money(value === 0 ? 0 : value)}</dd>
+    </div>
+  );
+}
+
+type StubProps = { jobId: string; periodStart: string; stub?: PayStub; hours: number; gross: number; net: number };
+
+function StubCheck({ jobId, periodStart, stub, hours, gross, net }: StubProps) {
+  const [form, setForm] = useState({
+    hours: stub ? String(stub.hours) : "",
+    gross: stub ? String(stub.gross) : "",
+    net: stub ? String(stub.net) : "",
+  });
+
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    const saved: PayStub = { jobId, periodStart, hours: Number(form.hours), gross: Number(form.gross), net: Number(form.net) };
+    updateData((d) => ({
+      ...d,
+      stubs: [...d.stubs.filter((s) => !(s.jobId === jobId && s.periodStart === periodStart)), saved],
+    }));
+  }
+
+  const input = (key: keyof typeof form, label: string) => (
+    <div>
+      <label className="label" htmlFor={`stub-${key}`}>{label}</label>
+      <input id={`stub-${key}`} type="number" inputMode="decimal" min="0" step="0.01" required className="field"
+        value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+    </div>
+  );
+
+  const results: { text: string; bad: boolean }[] = [];
+  if (stub) {
+    const h = round2(stub.hours - hours);
+    const g = round2(stub.gross - gross);
+    if (h < 0) results.push({ bad: true, text: `Your stub is missing ${hoursText(-h)}.` });
+    if (h > 0) results.push({ bad: false, text: `Your stub has ${hoursText(h)} more than you logged.` });
+    if (g < -1) results.push({ bad: true, text: `Gross pay is ${money(-g)} less than your shifts add up to.` });
+    if (g > 1) results.push({ bad: false, text: `Gross pay is ${money(g)} more than your shifts add up to.` });
+    if (results.length === 0) results.push({ bad: false, text: "Hours and gross pay match your shifts." });
+    const n = round2(stub.net - net);
+    if (Math.abs(n) > 5) results.push({ bad: false, text: `Take-home is ${money(Math.abs(n))} ${n < 0 ? "less" : "more"} than our estimate. Taxes can differ, so check the gross first.` });
+  }
+
+  return (
+    <section className="card mt-4">
+      <h2 className="font-semibold">Check your pay stub</h2>
+      <p className="mb-3 text-sm">Copy these three numbers from the stub for this period.</p>
+      <form onSubmit={save}>
+        <div className="grid grid-cols-3 gap-2">{input("hours", "Hours")}{input("gross", "Gross ($)")}{input("net", "Net ($)")}</div>
+        <button type="submit" className="btn mt-3 w-full">Compare</button>
+      </form>
+      <ul className="mt-3 space-y-1" aria-live="polite">
+        {results.map((r) => <li key={r.text} className={r.bad ? "font-semibold text-red-800" : ""}>{r.text}</li>)}
+      </ul>
+    </section>
+  );
+}

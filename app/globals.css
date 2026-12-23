@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* Plain look for now. The real design goes on top once the features work. */
+body {
+  background: #f6f6f4;
+  color: #1c1c1a;
+}
+
+@layer components {
+  .card { @apply rounded-lg bg-white p-4; }
+  .field { @apply mt-1 h-12 w-full min-w-0 rounded-lg border border-neutral-400 bg-white px-3 text-base; }
+  .label { @apply block text-sm font-medium; }
+  .btn { @apply inline-flex h-12 items-center justify-center rounded-lg bg-neutral-900 px-4 text-base font-semibold text-white disabled:opacity-40; }
+  .btn-plain { @apply inline-flex h-12 items-center justify-center rounded-lg border border-neutral-400 bg-white px-4 text-base font-semibold; }
+  .link { @apply inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4; }
+}
