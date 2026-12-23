@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Nav from "@/components/Nav";
 import RegisterSW from "@/components/RegisterSW";
+import SyncManager from "@/components/SyncManager";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="mx-auto max-w-md px-4 pb-28 pt-5">{children}</main>
         <Nav />
         <RegisterSW />
+        <SyncManager />
       </body>
     </html>
   );

@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import JobForm from "@/components/JobForm";
 import { money, round2, shiftHours, shiftWages } from "@/lib/calc";
 import { toKey } from "@/lib/dates";
 import { parseBackup, updateData, useData, useReady } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
+import { useAccount } from "@/lib/sync";
 import type { AppData, Province } from "@/lib/types";
 
 function download(name: string, text: string, type: string) {
@@ -34,6 +37,7 @@ function toCsv(data: AppData) {
 export default function SettingsPage() {
   const data = useData();
   const ready = useReady();
+  const { user, status } = useAccount();
   const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [incoming, setIncoming] = useState<AppData | null>(null);
@@ -65,6 +69,12 @@ export default function SettingsPage() {
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold">Settings</h1>
+      {supabase && (
+        <Link href="/account" className="card mb-6 block">
+          <span className="block font-semibold underline underline-offset-4">{user ? user.email : "Sign in or create an account"}</span>
+          <span className="text-sm">{!user ? "Use your shifts on your phone and computer." : status === "error" ? "Not synced yet" : status === "synced" ? "Synced" : "Syncing…"}</span>
+        </Link>
+      )}
       <h2 className="mb-2 font-semibold">Your jobs</h2>
       <ul className="space-y-3">
         {data.jobs.map((j) => (
@@ -107,7 +117,7 @@ export default function SettingsPage() {
 
       <section className="card mt-4 space-y-3">
         <h2 className="font-semibold">Backup</h2>
-        <p className="text-sm">Your shifts are only saved on this device. Clearing browser data deletes them, so save a backup now and then.</p>
+        <p className="text-sm">{user ? "Your shifts are saved in your account. You can also keep a copy." : "Your shifts are only saved on this device. Clearing browser data deletes them, so save a backup now and then."}</p>
         <button type="button" className="btn-plain w-full" onClick={() => download(`shifts-${today}.json`, JSON.stringify(data, null, 2), "application/json")}>Save a backup</button>
         <button type="button" className="btn-plain w-full" onClick={() => download(`shifts-${today}.csv`, toCsv(data), "text/csv")}>Export to a spreadsheet</button>
         <div>
@@ -116,7 +126,7 @@ export default function SettingsPage() {
         </div>
         {incoming && (
           <div>
-            <p className="text-sm">Replace everything here with {incoming.jobs.length} jobs and {incoming.shifts.length} shifts from the file?</p>
+            <p className="text-sm">Replace everything here with {incoming.jobs.length} jobs and {incoming.shifts.length} shifts from the file?{user && " This changes your other devices too."}</p>
             <div className="mt-2 flex gap-3">
               <button type="button" className="btn flex-1" onClick={() => { updateData(() => incoming); setIncoming(null); setMessage("Backup restored."); }}>Replace</button>
               <button type="button" className="btn-plain" onClick={() => setIncoming(null)}>Cancel</button>

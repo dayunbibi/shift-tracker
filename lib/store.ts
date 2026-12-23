@@ -39,10 +39,21 @@ function subscribe(fn: () => void) {
   };
 }
 
-export function updateData(change: (d: AppData) => AppData) {
-  localStorage.setItem(KEY, JSON.stringify(change(read())));
+// Saves without telling sync. Sync itself uses this, otherwise it would loop.
+export function writeData(data: AppData) {
+  localStorage.setItem(KEY, JSON.stringify(data));
   listeners.forEach((fn) => fn());
 }
+
+let afterEdit = () => {};
+export const onEdit = (fn: () => void) => { afterEdit = fn; };
+
+export function updateData(change: (d: AppData) => AppData) {
+  writeData(change(read()));
+  afterEdit();
+}
+
+export const getData = () => read();
 
 export const useData = () => useSyncExternalStore(subscribe, read, () => emptyData);
 

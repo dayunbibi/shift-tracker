@@ -1,6 +1,6 @@
 // Network first, saved copy when offline.
-const CACHE = "shift-tracker-v1";
-const PAGES = ["/", "/shifts", "/shifts/edit", "/pay", "/settings"];
+const CACHE = "shift-tracker-v2";
+const PAGES = ["/", "/shifts", "/shifts/edit", "/pay", "/settings", "/account"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PAGES)));

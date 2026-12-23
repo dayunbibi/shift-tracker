@@ -16,7 +16,7 @@ export default function Nav() {
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 border-t border-neutral-300 bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-md grid-cols-4">
         {tabs.map((t) => {
-          const on = t.href === "/" ? path === "/" : path.startsWith(t.href);
+          const on = t.href === "/" ? path === "/" : path.startsWith(t.href) || (t.href === "/settings" && path === "/account");
           return (
             <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}
               className={`flex h-14 items-center justify-center text-sm ${on ? "font-bold" : "text-neutral-600"}`}>
