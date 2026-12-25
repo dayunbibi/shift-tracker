@@ -146,3 +146,8 @@ export function grossPay(job: Job, all: Shift[], period: { start: string; end: s
   const vacation = job.vacationPay ? round2(wages * VACATION) : 0;
   return { regular, overtime, holidayWork, days, vacation, total: round2(wages + vacation) };
 }
+
+export function holidayPremium(job: Job, now: number) {
+  const date = toKey(new Date(now));
+  return holidayName(date) && choiceFor(job, date) !== "later" ? 1.5 : 1;
+}

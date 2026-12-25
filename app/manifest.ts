@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Shift Tracker",
     short_name: "Shifts",
-    description: "See what you really make per hour, tips included.",
+    description: "See how much you've earned so far, tips included.",
     start_url: "/",
     display: "standalone",
     background_color: "#f6f6f4",

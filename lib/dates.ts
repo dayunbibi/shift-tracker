@@ -62,3 +62,26 @@ export function payPeriod(job: Pick<Job, "payFrequency" | "payStart">, date: str
     ? { start: month + "01", end: month + "15" }
     : { start: month + "16", end: last };
 }
+
+export type RangeKind = "week" | "month" | "year";
+
+// offset 0 is the current week, month or year, -1 the one before
+export function dateRange(kind: RangeKind, today: string, offset: number) {
+  if (kind === "week") {
+    const start = addDays(weekStart(today), offset * 7);
+    const end = addDays(start, 6);
+    return { start, end, label: formatRange(start, end) };
+  }
+  const now = fromKey(today);
+  if (kind === "year") {
+    const year = String(now.getFullYear() + offset);
+    return { start: `${year}-01-01`, end: `${year}-12-31`, label: year };
+  }
+  const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const thisYear = first.getFullYear() === now.getFullYear();
+  return {
+    start: toKey(first),
+    end: toKey(new Date(first.getFullYear(), first.getMonth() + 1, 0)),
+    label: first.toLocaleDateString("en-CA", thisYear ? { month: "long" } : { month: "long", year: "numeric" }),
+  };
+}

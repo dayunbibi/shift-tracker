@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Shift Tracker",
-  description: "See what you really make per hour, tips included.",
+  description: "See how much you've earned so far, tips included.",
   appleWebApp: { capable: true, title: "Shift Tracker" },
 };
 

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import ClockCard from "@/components/ClockCard";
+import Earned from "@/components/Earned";
 import JobFilter from "@/components/JobFilter";
 import Page from "@/components/Page";
 import { hoursText, isDone, money, shiftHours, shiftTimes, summarize } from "@/lib/calc";
-import { addDays, formatDay, formatRange, formatTime, fromKey, toKey, weekStart } from "@/lib/dates";
+import { addDays, dateRange, formatDay, formatTime, fromKey, toKey, weekStart, type RangeKind } from "@/lib/dates";
+import { earnings } from "@/lib/earnings";
 import { extraPay } from "@/lib/ontario";
 import { useNow } from "@/lib/store";
 import type { AppData, Shift } from "@/lib/types";
@@ -20,17 +22,25 @@ export default function HomePage() {
 function Home({ data }: { data: AppData }) {
   const now = useNow();
   const [filter, setFilter] = useState("all");
+  const [kind, setKind] = useState<RangeKind>("month");
   const [offset, setOffset] = useState(0);
 
   const jobName = (id: string) => data.jobs.find((j) => j.id === id)?.name ?? "";
-  const start = addDays(weekStart(toKey(new Date(now))), offset * 7);
-  const end = addDays(start, 6);
-  const inWeek = (s: Shift) => s.date >= start && s.date <= end;
+  const today = toKey(new Date(now));
+  const range = dateRange(kind, today, offset);
+  const inRange = (s: Shift) => s.date >= range.start && s.date <= range.end;
+  const monday = weekStart(today);
+  const inWeek = (s: Shift) => s.date >= monday && s.date <= addDays(monday, 6);
 
   const mine = data.shifts.filter((s) => filter === "all" || s.jobId === filter);
   const done = mine.filter((s) => isDone(s, now));
   const extra = extraPay(data);
-  const week = summarize(done.filter(inWeek), extra);
+  const worked = summarize(done.filter(inRange), extra);
+  const earned = earnings(data, data.jobs.filter((j) => filter === "all" || j.id === filter), done, range, today);
+  const live = offset === 0 && data.clockedIn !== null && (filter === "all" || data.clockedIn.jobId === filter);
+  const title = offset !== 0
+    ? `You earned${kind === "week" ? "" : ` in ${range.label}`}`
+    : `Earned so far ${kind === "week" ? "this week" : `in ${range.label}`}`;
 
   const missingTips = done.filter((s) => s.tips === null && data.jobs.find((j) => j.id === s.jobId)?.getsTips);
   const next = mine.filter((s) => !isDone(s, now)).sort((a, b) => shiftTimes(a).from - shiftTimes(b).from)[0];
@@ -41,7 +51,7 @@ function Home({ data }: { data: AppData }) {
 
   // last 8 weeks is enough to see a pattern without old wages getting in.
   // Shifts still waiting for tips would look worse than they were, so leave them out.
-  const recent = done.filter((s) => !missingTips.includes(s) && s.date >= addDays(toKey(new Date(now)), -56));
+  const recent = done.filter((s) => !missingTips.includes(s) && s.date >= addDays(today, -56));
   const byDay = DAYS.map((name, i) => ({ name, ...summarize(recent.filter((s) => fromKey(s.date).getDay() === i), extra) }))
     .filter((d) => d.count > 0).sort((a, b) => b.hourly - a.hourly);
   const byJob = data.jobs.map((j) => ({ name: j.name, ...summarize(recent.filter((s) => s.jobId === j.id), extra) }))
@@ -52,25 +62,33 @@ function Home({ data }: { data: AppData }) {
       <JobFilter jobs={data.jobs.filter((j) => !j.archived)} value={filter} onChange={setFilter} />
 
       <section className="card">
-        <div className="flex items-center justify-between">
-          <button type="button" className="link" onClick={() => setOffset(offset - 1)}>Previous</button>
-          <p className="font-semibold">{offset === 0 ? "This week" : formatRange(start, end)}</p>
-          <button type="button" className="link" onClick={() => setOffset(offset + 1)}>Next</button>
+        <div role="group" aria-label="Show earnings by" className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-100 p-1">
+          {(["week", "month", "year"] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setOffset(0); }}
+              className={`h-11 rounded-md text-sm font-semibold capitalize ${kind === k ? "bg-neutral-900 text-white" : ""}`}>
+              {k}
+            </button>
+          ))}
         </div>
-        {week.count === 0 ? (
-          <p className="py-6 text-center">No finished shifts {offset === 0 ? "yet this week" : "this week"}.</p>
+        <div className="mt-2 flex items-center justify-between">
+          <button type="button" className="link" onClick={() => setOffset(offset - 1)}>Previous</button>
+          <p className="font-semibold">{range.label}</p>
+          <button type="button" className="link disabled:opacity-40" disabled={offset === 0} onClick={() => setOffset(offset + 1)}>Next</button>
+        </div>
+        <h1 className="mt-2 text-sm">{title}</h1>
+        <Earned data={data} total={earned.total} live={live} />
+        {earned.total === 0 && !live ? (
+          <p className="mt-1 text-sm">No finished shifts here yet.</p>
         ) : (
           <>
-            <h1 className="mt-2 text-sm">You really made, per hour</h1>
-            <p className="text-6xl font-bold tracking-tight">{money(week.hourly)}</p>
-            <p className="mt-1 text-sm">{money(week.wageHourly)} wage + {money(week.hourly - week.wageHourly)} tips</p>
+            {earned.total > 0 && <p className="mt-1 font-semibold">About {money(Math.round(earned.afterTax)).replace(".00", "")} after tax{live && ", not counting this shift"}</p>}
             <dl className="mt-4 grid grid-cols-3 gap-2 text-sm">
-              <div><dt>Earned</dt><dd className="text-lg font-bold">{money(week.total)}</dd></div>
-              <div><dt>Tips</dt><dd className="text-lg font-bold">{money(week.tips)}</dd></div>
-              <div><dt>Hours</dt><dd className="text-lg font-bold">{hoursText(week.hours)}</dd></div>
+              <div><dt>Pay</dt><dd className="text-base font-bold">{money(earned.pay)}</dd></div>
+              <div><dt>Tips</dt><dd className="text-base font-bold">{money(earned.tips)}</dd></div>
+              <div><dt>Hours</dt><dd className="text-base font-bold">{hoursText(earned.hours)}</dd></div>
             </dl>
-            {missingTips.some(inWeek) && <p className="mt-2 text-sm font-semibold">Some tips aren&apos;t added yet, so this is lower than what you made.</p>}
-            <p className="mt-2 text-sm text-neutral-600">Before tax. See Pay for your cheque.</p>
+            {worked.hours > 0 && <p className="mt-3 text-sm">{money(worked.hourly)} an hour{worked.tips > 0 && " with tips"}</p>}
+            {missingTips.some(inRange) && <p className="mt-2 text-sm font-semibold">Some tips aren&apos;t added yet, so you made more than this.</p>}
           </>
         )}
       </section>
@@ -78,7 +96,7 @@ function Home({ data }: { data: AppData }) {
       {limit !== null && (
         <section className="card mt-4">
           <div className="flex justify-between text-sm">
-            <h2 className="font-semibold">Weekly hours, all jobs</h2>
+            <h2 className="font-semibold">This week&apos;s hours, all jobs</h2>
             <span>{hoursText(booked)} of {hoursText(limit)}</span>
           </div>
           <div className="mt-2 h-3 overflow-hidden rounded-full bg-neutral-200" aria-hidden="true">

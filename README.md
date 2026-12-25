@@ -1,13 +1,14 @@
 # Shift Tracker
 
-A shift and tip tracker for part-time workers in Canada. It shows what you really make per hour once tips are counted, and helps you check your pay stub.
+A shift and tip tracker for part-time workers in Canada. It shows how much you've earned so far, counting up while you work, and helps you check your pay stub.
 
 ## Features
 
 - Several jobs, each with its own wage, tips and pay schedule
 - Clock in and out, or add shifts by hand (shifts past midnight work)
 - Tips and tip-out, with a reminder for shifts missing tips
-- Real hourly rate by week, job and day of the week
+- Earnings by week, month or year, before and after tax
+- Hourly rate with tips, by job and day of the week
 - Planned shifts and an optional weekly hours limit across all jobs
 - Ontario overtime (after 44 hours a week) and public holiday pay
 - Pay estimate with CPP, EI, federal and Ontario tax
@@ -29,6 +30,7 @@ Open http://localhost:3000. Run `npm test` for the pay and date tests.
 Next.js, TypeScript and Tailwind CSS. Data is saved in the browser first (localStorage), so the app works offline and without an account. If you sign in, it syncs to Supabase.
 
 - `lib/calc.ts`: hours, tips and hourly rate
+- `lib/earnings.ts`: totals for the home screen
 - `lib/ontario.ts`: overtime and public holiday rules
 - `lib/payroll.ts`: CPP, EI and tax rates for 2026 and 2027. Update it every January from the CRA payroll tables (T4032).
 - `lib/store.ts`: saving and loading
