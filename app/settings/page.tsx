@@ -70,14 +70,14 @@ export default function SettingsPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Settings</h1>
+      <h1 className="title mb-4">Settings</h1>
       {supabase && (
         <Link href="/account" className="card mb-6 block">
           <span className="block font-semibold underline underline-offset-4">{user ? user.email : "Sign in or create an account"}</span>
           <span className="text-sm">{!user ? "Use your shifts on your phone and computer." : status === "error" ? "Not synced yet" : status === "synced" ? "Synced" : "Syncing…"}</span>
         </Link>
       )}
-      <h2 className="mb-2 font-semibold">Your jobs</h2>
+      <h2 className="mb-2 text-xl font-semibold">Your jobs</h2>
       <ul className="space-y-3">
         {data.jobs.map((j) => (
           <li key={j.id}>
@@ -113,7 +113,7 @@ export default function SettingsPage() {
           <input id="limit" type="number" inputMode="decimal" min="1" step="0.5" className="field" placeholder="No limit"
             value={data.settings.weeklyLimit ?? ""}
             onChange={(e) => setSettings({ weeklyLimit: Number(e.target.value) > 0 ? Number(e.target.value) : null })} />
-          <p className="mt-1 text-sm text-neutral-600">Counts hours from all your jobs together, Monday to Sunday.</p>
+          <p className="mt-1 text-sm text-mist">Counts hours from all your jobs together, Monday to Sunday.</p>
         </div>
       </section>
 

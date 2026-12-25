@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import JobFilter from "@/components/JobFilter";
+import Poured from "@/components/Poured";
 import Page from "@/components/Page";
 import { hoursText, isDone, money, shiftHours, shiftTimes, summarize } from "@/lib/calc";
 import { addDays, formatDay, formatTime } from "@/lib/dates";
@@ -40,23 +41,23 @@ function Shifts({ data }: { data: AppData }) {
     const sum = summarize([s], extra);
     const job = data.jobs.find((j) => j.id === s.jobId);
     return (
-      <li key={s.id} className="card">
+      <li key={s.id} className="border-t border-line pb-1 pt-3">
         <div className="flex justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-semibold">{formatDay(s.date)}</p>
-            <p className="truncate text-sm">{job?.name}</p>
-            <p className="text-sm">{formatTime(s.start)} – {formatTime(s.end)}, {hoursText(shiftHours(s))}</p>
-            {extra[s.id] > 0 && <p className="text-sm">{money(extra[s.id])} extra for {holidayName(s.date) ?? "overtime or a holiday"}</p>}
-            {s.note && <p className="break-words text-sm text-neutral-600">{s.note}</p>}
+            <p className="text-lg font-semibold">{formatDay(s.date)}</p>
+            <p className="truncate">{job?.name}</p>
+            <p className="text-sm text-mist">{formatTime(s.start)} – {formatTime(s.end)}, {hoursText(shiftHours(s))}</p>
+            {extra[s.id] > 0 && <p className="text-sm text-mist">{money(extra[s.id])} extra for {holidayName(s.date) ?? "overtime or a holiday"}</p>}
+            {s.note && <p className="break-words text-sm text-mist">{s.note}</p>}
           </div>
           <div className="shrink-0 text-right">
             {isPlanned ? (
-              <><p className="font-bold">{money(sum.wages)}</p><p className="text-sm">{job?.getsTips ? "before tips" : "expected"}</p></>
+              <><Poured total={sum.wages} className="text-[2.25rem]" /><p className="text-sm text-mist">{job?.getsTips ? "before tips" : "expected"}</p></>
             ) : (
               <>
-                <p className="font-bold">{money(sum.hourly)}/h</p>
-                <p className="text-sm">{money(sum.total)} total</p>
-                {job?.getsTips && <p className="text-sm">{s.tips === null ? "Tips not added" : `${money(sum.tips)} tips`}</p>}
+                <Poured total={sum.total} tips={sum.tips} className="text-[2.25rem]" />
+                <p className="text-sm text-mist">{money(sum.hourly)} an hour</p>
+                {(job?.getsTips || s.tips !== null) && <p className="text-sm text-tip">{s.tips === null ? "Tips not added" : `${money(sum.tips)} tips`}</p>}
               </>
             )}
           </div>
@@ -72,14 +73,14 @@ function Shifts({ data }: { data: AppData }) {
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Shifts</h1>
+        <h1 className="title">Shifts</h1>
         <Link href="/shifts/edit" className="btn">Add a shift</Link>
       </div>
       <JobFilter jobs={data.jobs} value={filter} onChange={setFilter} />
       <p role="status" className="text-sm font-semibold">{message}</p>
-      {list.length === 0 && <p className="card mt-2">No shifts yet. Add the last one you worked.</p>}
-      {planned.length > 0 && <><h2 className="mb-2 mt-4 font-semibold">Coming up</h2><ul className="space-y-3">{planned.map((s) => row(s, true))}</ul></>}
-      {done.length > 0 && <><h2 className="mb-2 mt-6 font-semibold">Worked</h2><ul className="space-y-3">{done.map((s) => row(s, false))}</ul></>}
+      {list.length === 0 && <p className="mt-2">No shifts yet. Add the last one you worked.</p>}
+      {planned.length > 0 && <><h2 className="mb-2 mt-4 text-xl font-semibold">Coming up</h2><ul>{planned.map((s) => row(s, true))}</ul></>}
+      {done.length > 0 && <><h2 className="mb-2 mt-8 text-xl font-semibold">Worked</h2><ul>{done.map((s) => row(s, false))}</ul></>}
     </>
   );
 }

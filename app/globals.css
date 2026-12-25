@@ -1,16 +1,76 @@
 @import "tailwindcss";
 
-/* Plain look for now. The real design goes on top once the features work. */
-body {
-  background: #f6f6f4;
-  color: #1c1c1a;
+@theme {
+  --color-pine: #0e3a2f;
+  --color-panel: #1a4b3d;
+  --color-line: #3b6153;
+  --color-edge: #7fa093;
+  --color-mist: #b9cdbf;
+  --color-cream: #f2f0e6;
+  --color-tip: #ff9e8c; /* tips only, nothing else */
+  --color-warn: #ffd65c;
+
+  --font-sans: "Barlow Condensed", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-number: "League Gothic", "Barlow Condensed", "Apple SD Gothic Neo", sans-serif;
+
+  /* the font is narrow, so everything runs a little bigger than usual */
+  --text-sm: 1.0625rem;
+  --text-base: 1.1875rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-pine);
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-pine);
+    color: var(--color-cream);
+    font-size: var(--text-base);
+    font-weight: 500;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-cream);
+    outline-offset: 2px;
+  }
+  .on-cream :focus-visible {
+    outline-color: var(--color-pine);
+  }
+
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f0e6' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    background-size: 1.25rem;
+    padding-right: 2rem;
+  }
+  option { background: var(--color-panel); color: var(--color-cream); }
+  input::placeholder { color: var(--color-mist); opacity: 1; }
+  input[type="checkbox"] { accent-color: var(--color-cream); }
+
+  /* no arrows on number fields */
+  input[type="number"] { appearance: textfield; }
+  input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+  /* tapping anywhere on a date or time opens the picker */
+  input[type="date"], input[type="time"] { position: relative; }
+  input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
+  input::-webkit-date-and-time-value { text-align: left; }
 }
 
 @layer components {
-  .card { @apply rounded-lg bg-white p-4; }
-  .field { @apply mt-1 h-12 w-full min-w-0 rounded-lg border border-neutral-400 bg-white px-3 text-base; }
-  .label { @apply block text-sm font-medium; }
-  .btn { @apply inline-flex h-12 items-center justify-center rounded-lg bg-neutral-900 px-4 text-base font-semibold text-white disabled:opacity-40; }
-  .btn-plain { @apply inline-flex h-12 items-center justify-center rounded-lg border border-neutral-400 bg-white px-4 text-base font-semibold; }
+  .title { @apply font-number text-[2.125rem] leading-none font-normal; }
+  .card { @apply bg-panel p-4; }
+  .field { @apply mt-1 h-13 w-full min-w-0 rounded-none border-2 border-edge bg-panel px-3 text-base font-semibold text-cream; }
+  .label { @apply block text-sm text-mist; }
+  .btn { @apply inline-flex min-h-14 items-center justify-center bg-cream px-5 text-lg font-semibold text-pine active:bg-mist disabled:opacity-50; }
+  .btn-plain { @apply inline-flex min-h-14 items-center justify-center border-2 border-cream px-5 text-lg font-semibold active:bg-line; }
   .link { @apply inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4; }
+
+  /* a field with its label inside the box */
+  .box { @apply relative block min-w-0 border-2 border-edge bg-panel px-3 py-2 focus-within:border-cream; }
+  .box > span:first-child { @apply block text-sm leading-tight text-mist; }
+  .box input, .box select { @apply block h-7 w-full min-w-0 appearance-none rounded-none bg-transparent p-0 text-base font-semibold text-cream outline-none; }
+  .box select { @apply pr-6 text-ellipsis; background-position: right 0 center; }
 }

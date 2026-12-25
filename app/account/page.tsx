@@ -44,7 +44,7 @@ function SignIn() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <h1 className="text-2xl font-bold">{mode === "in" ? "Sign in" : "Create an account"}</h1>
+      <h1 className="title">{mode === "in" ? "Sign in" : "Create an account"}</h1>
       <p>See the same shifts on your phone and computer. Shifts already on this device move to your account.</p>
       <div>
         <label className="label" htmlFor="email">Email</label>
@@ -54,9 +54,9 @@ function SignIn() {
         <label className="label" htmlFor="password">Password</label>
         <input id="password" type="password" required minLength={mode === "up" ? 8 : undefined} className="field"
           autoComplete={mode === "in" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-        {mode === "up" && <p className="mt-1 text-sm text-neutral-600">At least 8 characters. Save it somewhere safe, we can&apos;t send reset emails yet.</p>}
+        {mode === "up" && <p className="mt-1 text-sm text-mist">At least 8 characters. Save it somewhere safe, we can&apos;t send reset emails yet.</p>}
       </div>
-      {message && <p role="alert" className="text-sm font-semibold text-red-800">{message}</p>}
+      {message && <p role="alert" className="text-sm font-semibold text-warn">{message}</p>}
       <button type="submit" className="btn w-full" disabled={busy}>{busy ? "One moment…" : mode === "in" ? "Sign in" : "Create account"}</button>
       <button type="button" className="link" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMessage(""); }}>
         {mode === "in" ? "I don't have an account yet" : "I already have an account"}
@@ -81,7 +81,7 @@ function Account({ email }: { email: string }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Account</h1>
+      <h1 className="title">Account</h1>
       <section className="card">
         <p className="break-words font-semibold">{email}</p>
         <p className="text-sm" role="status">
@@ -100,8 +100,8 @@ function Account({ email }: { email: string }) {
         <button type="button" className="btn-plain mt-3 w-full" onClick={async () => setUnsaved(!(await signOut()))}>Sign out</button>
         {unsaved && (
           <div className="mt-3">
-            <p className="text-sm font-semibold text-red-800">Your latest changes aren&apos;t synced. If you sign out now, you lose them.</p>
-            <button type="button" className="link text-red-800" onClick={() => signOut(true)}>Sign out anyway</button>
+            <p className="text-sm font-semibold text-warn">Your latest changes aren&apos;t synced. If you sign out now, you lose them.</p>
+            <button type="button" className="link text-warn" onClick={() => signOut(true)}>Sign out anyway</button>
           </div>
         )}
       </section>
@@ -113,7 +113,7 @@ function Account({ email }: { email: string }) {
             <button type="button" className="btn-plain" onClick={() => setDeleting(false)}>Keep it</button>
           </div>
         </section>
-      ) : <button type="button" className="link text-red-800" onClick={() => setDeleting(true)}>Delete account</button>}
+      ) : <button type="button" className="link text-warn" onClick={() => setDeleting(true)}>Delete account</button>}
     </div>
   );
 }

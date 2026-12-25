@@ -7,6 +7,7 @@ import { formatDay, toKey } from "@/lib/dates";
 import { extraPay } from "@/lib/ontario";
 import { newId, updateData, useNow } from "@/lib/store";
 import type { AppData, Shift } from "@/lib/types";
+import Poured from "./Poured";
 
 type Props = {
   data: AppData;
@@ -81,67 +82,70 @@ export default function ShiftForm({ data, shift, preset }: Props) {
   }
 
   return (
-    <form onSubmit={save} className="space-y-4">
-      <h1 className="text-2xl font-bold">{shift ? "Edit shift" : "Add a shift"}</h1>
-      <div>
-        <label className="label" htmlFor="job">Where</label>
-        <select id="job" className="field" value={jobId} onChange={(e) => setJobId(e.target.value)}>
-          {jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
-        </select>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="label" htmlFor="date">Date</label>
-          <input id="date" type="date" required className="field" value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="break">Unpaid break (min)</label>
-          <input id="break" type="number" inputMode="numeric" min="0" step="1" className="field" value={breakMin} onChange={(e) => setBreakMin(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="start">Start</label>
-          <input id="start" type="time" required className="field" value={start} onChange={(e) => setStart(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="end">End</label>
-          <input id="end" type="time" required className="field" value={end} onChange={(e) => setEnd(e.target.value)} />
-        </div>
-        {job.getsTips && (
-          <>
-            <div>
-              <label className="label" htmlFor="tips">Tips ($)</label>
-              <input id="tips" type="number" inputMode="decimal" min="0" step="0.01" placeholder="Add later" className="field" value={tips} onChange={(e) => setTips(e.target.value)} />
-            </div>
-            <div>
-              <label className="label" htmlFor="tipout">Tip-out ($)</label>
-              <input id="tipout" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0" className="field" value={tipOut} onChange={(e) => setTipOut(e.target.value)} />
-            </div>
-          </>
-        )}
-      </div>
-      {job.getsTips && <p className="text-sm text-neutral-600">Tip-out is the part you pass on to the kitchen, bar or host.</p>}
-      <div>
-        <label className="label" htmlFor="note">Note (optional)</label>
-        <input id="note" className="field" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />
+    <form onSubmit={save} className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h1 className="title">{shift ? "Edit shift" : "Add a shift"}</h1>
+        <button type="button" aria-label="Close" className="-mr-2.5 grid size-11 place-items-center" onClick={() => router.back()}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4l16 16M20 4L4 20" /></svg>
+        </button>
       </div>
 
-      {totals && (
-        <section className="card" aria-live="polite">
-          <p className="text-sm">{planned ? (job.getsTips ? "Expected, before tips" : "Expected") : "This shift, per hour"}</p>
-          <p className="text-4xl font-bold">{money(planned ? totals.wages : totals.hourly)}</p>
-          <p className="mt-1 text-sm">{hoursText(hours)} at {money(draft.wage)}, total {money(totals.total)}</p>
-          {extra[draft.id] > 0 && <p className="text-sm">Includes {money(extra[draft.id])} extra for overtime or a public holiday.</p>}
-        </section>
+      <section>
+        <p className="text-xl font-semibold">{planned ? "You'll earn" : "You earned"}</p>
+        <Poured hero total={totals?.total ?? 0} tips={totals?.tips ?? 0} />
+        <p className="mt-2">
+          {money(totals?.hourly ?? 0)} an hour, {hoursText(hours)}{planned && job.getsTips && draft.tips === null && ", before tips"}
+        </p>
+        {extra[draft.id] > 0 && <p className="text-sm text-mist">Includes {money(extra[draft.id])} extra for overtime or a public holiday</p>}
+      </section>
+
+      {hours > 14 && <p className="font-semibold text-warn">That&apos;s {hoursText(hours)}. Check AM and PM.</p>}
+      {clash && <p className="font-semibold text-warn">This overlaps your shift on {formatDay(clash.date)}.</p>}
+
+      {job.getsTips && (
+        <>
+          <label className={`block border-2 bg-panel px-4 pb-1 pt-3 text-tip ${tips === "" ? "border-dashed border-tip" : "border-tip"}`}>
+            <span className="block font-semibold">Tips</span>
+            <span className="flex items-baseline font-number text-[4rem] leading-tight">
+              {tips !== "" && <span aria-hidden="true">$</span>}
+              <input type="number" inputMode="decimal" min="0" step="0.01" placeholder="Add later" value={tips} onChange={(e) => setTips(e.target.value)}
+                className="h-20 w-full min-w-0 bg-transparent outline-none placeholder:text-tip" />
+            </span>
+          </label>
+          <label className="flex min-h-14 items-center justify-between gap-3 border-2 border-edge bg-panel px-4 focus-within:border-cream">
+            <span>Tip-out <span className="text-sm text-mist">to kitchen, bar or host</span></span>
+            <span className="flex items-baseline font-number text-[1.75rem]">
+              <span aria-hidden="true">$</span>
+              <input type="number" inputMode="decimal" min="0" step="0.01" placeholder="0" value={tipOut} onChange={(e) => setTipOut(e.target.value)}
+                className="min-w-0 bg-transparent outline-none placeholder:text-cream" style={{ width: `${Math.max(1, tipOut.length) * 0.42 + 0.1}em` }} />
+            </span>
+          </label>
+        </>
       )}
-      {hours > 14 && <p className="text-sm font-semibold text-red-800">That&apos;s {hoursText(hours)}. Check AM and PM.</p>}
-      {clash && <p className="text-sm font-semibold text-red-800">This overlaps your shift on {formatDay(clash.date)}.</p>}
-      {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
 
-      <div className="flex gap-3">
-        <button type="submit" className="btn flex-1">Save shift</button>
-        <button type="button" className="btn-plain" onClick={() => router.back()}>Cancel</button>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="box">
+          <span>Where</span>
+          <select value={jobId} onChange={(e) => setJobId(e.target.value)}>
+            {jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}
+          </select>
+        </label>
+        <label className="box"><span>Date</span><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
       </div>
-      {shift && <button type="button" className="link text-red-800" onClick={remove}>{confirmDelete ? "Tap again to delete" : "Delete shift"}</button>}
+      <div className="grid grid-cols-3 gap-3">
+        <label className="box"><span>Start</span><input type="time" required value={start} onChange={(e) => setStart(e.target.value)} /></label>
+        <label className="box"><span>End</span><input type="time" required value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+        <label className="box"><span>Break, min</span><input type="number" inputMode="numeric" min="0" step="1" value={breakMin} onChange={(e) => setBreakMin(e.target.value)} /></label>
+      </div>
+      <p className="text-sm text-mist">Only count breaks you weren&apos;t paid for.</p>
+      <label className="box"><span>Note (optional)</span><input maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+
+      {shift && <button type="button" className="link text-warn" onClick={remove}>{confirmDelete ? "Tap again to delete" : "Delete shift"}</button>}
+
+      <div className="sticky bottom-0 -mx-5 bg-pine px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+        {error && <p role="alert" className="mb-2 font-semibold text-warn">{error}</p>}
+        <button type="submit" className="btn w-full">Save shift</button>
+      </div>
     </form>
   );
 }

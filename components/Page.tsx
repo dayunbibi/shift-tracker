@@ -16,7 +16,7 @@ export default function Page({ children }: { children: (data: AppData) => React.
   if (!data.jobs.some((j) => !j.archived)) {
     return (
       <>
-        <h1 className="text-2xl font-bold">Add your first job</h1>
+        <h1 className="title">Add your first job</h1>
         <p className="mb-4 mt-1">Then log a shift to see how much you&apos;ve earned.</p>
         <JobForm />
         {supabase && !user && <Link href="/account" className="link mt-3">I already have an account</Link>}

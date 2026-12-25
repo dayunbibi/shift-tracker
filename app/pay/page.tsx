@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Poured from "@/components/Poured";
 import Page from "@/components/Page";
 import { hoursText, isDone, money, round2, summarize } from "@/lib/calc";
 import { addDays, formatRange, payPeriod, toKey } from "@/lib/dates";
@@ -37,7 +38,7 @@ function Pay({ data }: { data: AppData }) {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Pay</h1>
+      <h1 className="title mb-4">Pay</h1>
       {data.jobs.length > 1 && (
         <div className="mb-4">
           <label className="label" htmlFor="pay-job">Job</label>
@@ -46,28 +47,29 @@ function Pay({ data }: { data: AppData }) {
           </select>
         </div>
       )}
-      <section className="card">
-        <div className="flex items-center justify-between">
-          <button type="button" className="link" onClick={() => setDate(addDays(period.start, -1))}>Previous</button>
-          <p className="font-semibold">{formatRange(period.start, period.end)}</p>
-          <button type="button" className="link" onClick={() => setDate(addDays(period.end, 1))}>Next</button>
+      <section>
+        <div className="flex items-center justify-between font-semibold">
+          <button type="button" className="h-11 pr-4" onClick={() => setDate(addDays(period.start, -1))}>Previous</button>
+          <p>{formatRange(period.start, period.end)}</p>
+          <button type="button" className="h-11 pl-4" onClick={() => setDate(addDays(period.end, 1))}>Next</button>
         </div>
-        <dl className="mt-2 divide-y divide-neutral-200">
+        <h2 className="mt-3 text-xl font-semibold">{directTips !== 0 ? "In your pocket" : "On your cheque, estimated"}</h2>
+        <Poured hero total={round2(d.net + directTips)} tips={directTips} />
+        <dl className="mt-4 divide-y divide-line border-y border-line">
           <Line name={`Wages, ${hoursText(pay.regular.hours)}`} value={pay.regular.pay} />
           {pay.overtime.hours > 0 && <Line name={`Overtime at 1.5x, ${hoursText(pay.overtime.hours)}`} value={pay.overtime.pay} />}
           {pay.holidayWork.hours > 0 && <Line name={`Holiday hours at 1.5x, ${hoursText(pay.holidayWork.hours)}`} value={pay.holidayWork.pay} />}
           {pay.days.filter((h) => h.pay > 0).map((h) => <Line key={h.date} name={`Holiday pay, ${h.name}`} value={h.pay} />)}
           {job.vacationPay && <Line name="Vacation pay, 4%" value={pay.vacation} />}
-          {chequeTips !== 0 && <Line name="Tips on cheque" value={chequeTips} />}
+          {chequeTips !== 0 && <Line name="Tips on cheque" value={chequeTips} tip />}
           <Line name="CPP" value={-d.cpp} />
           <Line name="EI" value={-d.ei} />
           <Line name="Federal tax" value={-d.federal} />
           {data.settings.province === "ON" && <Line name="Ontario tax" value={-d.provincial} />}
           <Line name="Cheque, estimated" value={d.net} bold />
-          {directTips !== 0 && <Line name="Tips paid to you" value={directTips} />}
-          {directTips !== 0 && <Line name="In your pocket" value={round2(d.net + directTips)} bold />}
+          {directTips !== 0 && <Line name="Tips paid to you" value={directTips} tip />}
         </dl>
-        <p className="mt-3 text-sm text-neutral-600">
+        <p className="mt-3 text-sm text-mist">
           An estimate, not tax advice. {ontario ? "Overtime starts after 44 hours in a week at this job." : "Overtime and holiday pay aren't included for your province yet."}
           {data.settings.province !== "ON" && " Provincial tax isn't included for your province yet, so your cheque will be lower."}
           {directTips !== 0 && " Tips count as income, so you report them at tax time even when nothing was taken off."}
@@ -77,7 +79,7 @@ function Pay({ data }: { data: AppData }) {
       {pay.days.length > 0 && (
         <section className="card mt-4 space-y-4">
           <div>
-            <h2 className="font-semibold">Public holidays</h2>
+            <h2 className="text-xl font-semibold">Public holidays</h2>
             <p className="text-sm">Holiday pay is your regular wages from the four weeks before, divided by 20. It&apos;s small or $0 if you just started.</p>
           </div>
           {pay.days.map((h) => (
@@ -90,7 +92,7 @@ function Pay({ data }: { data: AppData }) {
               </select>
             </div>
           ))}
-          <p className="text-sm text-neutral-600">Missing your scheduled shift right before or after a holiday, without a good reason, can cost you the holiday pay.</p>
+          <p className="text-sm text-mist">Missing your scheduled shift right before or after a holiday, without a good reason, can cost you the holiday pay.</p>
         </section>
       )}
       <StubCheck key={`${job.id}-${period.start}`} jobId={job.id} periodStart={period.start} stub={stub} hours={sum.hours} gross={gross} net={d.net} />
@@ -98,10 +100,10 @@ function Pay({ data }: { data: AppData }) {
   );
 }
 
-function Line({ name, value, bold }: { name: string; value: number; bold?: boolean }) {
+function Line({ name, value, bold, tip }: { name: string; value: number; bold?: boolean; tip?: boolean }) {
   return (
-    <div className={`flex justify-between py-2 ${bold ? "text-lg font-bold" : ""}`}>
-      <dt>{name}</dt><dd>{money(value === 0 ? 0 : value)}</dd>
+    <div className={`flex items-baseline justify-between gap-3 py-2 ${tip ? "text-tip" : ""} ${bold ? "text-xl font-semibold" : ""}`}>
+      <dt>{name}</dt><dd className="font-number text-[1.75rem] font-normal leading-none tabular-nums">{money(value === 0 ? 0 : value)}</dd>
     </div>
   );
 }
@@ -147,14 +149,14 @@ function StubCheck({ jobId, periodStart, stub, hours, gross, net }: StubProps) {
 
   return (
     <section className="card mt-4">
-      <h2 className="font-semibold">Check your pay stub</h2>
+      <h2 className="text-xl font-semibold">Check your pay stub</h2>
       <p className="mb-3 text-sm">Copy these three numbers from the stub for this period.</p>
       <form onSubmit={save}>
         <div className="grid grid-cols-3 gap-2">{input("hours", "Hours")}{input("gross", "Gross ($)")}{input("net", "Net ($)")}</div>
         <button type="submit" className="btn mt-3 w-full">Compare</button>
       </form>
       <ul className="mt-3 space-y-1" aria-live="polite">
-        {results.map((r) => <li key={r.text} className={r.bad ? "font-semibold text-red-800" : ""}>{r.text}</li>)}
+        {results.map((r) => <li key={r.text} className={r.bad ? "font-semibold text-warn" : ""}>{r.text}</li>)}
       </ul>
     </section>
   );
