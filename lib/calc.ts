@@ -44,9 +44,10 @@ export function overlaps(a: Pick<Shift, "date" | "start" | "end">, b: Pick<Shift
   return x.from < y.to && y.from < x.to;
 }
 
-export function summarize(shifts: Shift[]) {
+// extra is overtime and holiday premium by shift id, from extraPay()
+export function summarize(shifts: Shift[], extra: Record<string, number> = {}) {
   const hours = shifts.reduce((n, s) => n + shiftHours(s), 0);
-  const wages = round2(shifts.reduce((n, s) => n + shiftWages(s), 0));
+  const wages = round2(shifts.reduce((n, s) => n + shiftWages(s) + (extra[s.id] ?? 0), 0));
   const tips = round2(shifts.reduce((n, s) => n + shiftTips(s), 0));
   const total = round2(wages + tips);
   return {

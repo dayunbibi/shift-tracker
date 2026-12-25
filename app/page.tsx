@@ -7,6 +7,7 @@ import JobFilter from "@/components/JobFilter";
 import Page from "@/components/Page";
 import { hoursText, isDone, money, shiftHours, shiftTimes, summarize } from "@/lib/calc";
 import { addDays, formatDay, formatRange, formatTime, fromKey, toKey, weekStart } from "@/lib/dates";
+import { extraPay } from "@/lib/ontario";
 import { useNow } from "@/lib/store";
 import type { AppData, Shift } from "@/lib/types";
 
@@ -28,7 +29,8 @@ function Home({ data }: { data: AppData }) {
 
   const mine = data.shifts.filter((s) => filter === "all" || s.jobId === filter);
   const done = mine.filter((s) => isDone(s, now));
-  const week = summarize(done.filter(inWeek));
+  const extra = extraPay(data);
+  const week = summarize(done.filter(inWeek), extra);
 
   const missingTips = done.filter((s) => s.tips === null && data.jobs.find((j) => j.id === s.jobId)?.getsTips);
   const next = mine.filter((s) => !isDone(s, now)).sort((a, b) => shiftTimes(a).from - shiftTimes(b).from)[0];
@@ -40,9 +42,9 @@ function Home({ data }: { data: AppData }) {
   // last 8 weeks is enough to see a pattern without old wages getting in.
   // Shifts still waiting for tips would look worse than they were, so leave them out.
   const recent = done.filter((s) => !missingTips.includes(s) && s.date >= addDays(toKey(new Date(now)), -56));
-  const byDay = DAYS.map((name, i) => ({ name, ...summarize(recent.filter((s) => fromKey(s.date).getDay() === i)) }))
+  const byDay = DAYS.map((name, i) => ({ name, ...summarize(recent.filter((s) => fromKey(s.date).getDay() === i), extra) }))
     .filter((d) => d.count > 0).sort((a, b) => b.hourly - a.hourly);
-  const byJob = data.jobs.map((j) => ({ name: j.name, ...summarize(recent.filter((s) => s.jobId === j.id)) }))
+  const byJob = data.jobs.map((j) => ({ name: j.name, ...summarize(recent.filter((s) => s.jobId === j.id), extra) }))
     .filter((j) => j.count > 0).sort((a, b) => b.hourly - a.hourly);
 
   return (

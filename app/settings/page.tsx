@@ -5,6 +5,7 @@ import { useState } from "react";
 import JobForm from "@/components/JobForm";
 import { money, round2, shiftHours, shiftWages } from "@/lib/calc";
 import { toKey } from "@/lib/dates";
+import { extraPay } from "@/lib/ontario";
 import { parseBackup, updateData, useData, useReady } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { useAccount } from "@/lib/sync";
@@ -26,10 +27,11 @@ const cell = (v: string | number) => {
 };
 
 function toCsv(data: AppData) {
-  const head = ["Date", "Job", "Start", "End", "Break (min)", "Hours", "Wage", "Wages", "Tips", "Tip-out", "Note"];
+  const head = ["Date", "Job", "Start", "End", "Break (min)", "Hours", "Wage", "Wages", "Overtime and holiday extra", "Tips", "Tip-out", "Note"];
+  const extra = extraPay(data);
   const rows = [...data.shifts].sort((a, b) => a.date.localeCompare(b.date)).map((s) => [
     s.date, data.jobs.find((j) => j.id === s.jobId)?.name ?? "", s.start, s.end, s.breakMin,
-    round2(shiftHours(s)), s.wage, shiftWages(s), s.tips ?? "", s.tipOut, s.note,
+    round2(shiftHours(s)), s.wage, shiftWages(s), extra[s.id] ?? 0, s.tips ?? "", s.tipOut, s.note,
   ]);
   return "\uFEFF" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 }

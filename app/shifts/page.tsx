@@ -6,6 +6,7 @@ import JobFilter from "@/components/JobFilter";
 import Page from "@/components/Page";
 import { hoursText, isDone, money, shiftHours, shiftTimes, summarize } from "@/lib/calc";
 import { addDays, formatDay, formatTime } from "@/lib/dates";
+import { extraPay, holidayName } from "@/lib/ontario";
 import { newId, updateData, useNow } from "@/lib/store";
 import type { AppData, Shift } from "@/lib/types";
 
@@ -18,6 +19,7 @@ function Shifts({ data }: { data: AppData }) {
   const [filter, setFilter] = useState("all");
   const [message, setMessage] = useState("");
 
+  const extra = extraPay(data);
   const list = data.shifts.filter((s) => filter === "all" || s.jobId === filter)
     .sort((a, b) => shiftTimes(b).from - shiftTimes(a).from);
   const planned = list.filter((s) => !isDone(s, now)).reverse();
@@ -35,7 +37,7 @@ function Shifts({ data }: { data: AppData }) {
   }
 
   const row = (s: Shift, isPlanned: boolean) => {
-    const sum = summarize([s]);
+    const sum = summarize([s], extra);
     const job = data.jobs.find((j) => j.id === s.jobId);
     return (
       <li key={s.id} className="card">
@@ -44,6 +46,7 @@ function Shifts({ data }: { data: AppData }) {
             <p className="font-semibold">{formatDay(s.date)}</p>
             <p className="truncate text-sm">{job?.name}</p>
             <p className="text-sm">{formatTime(s.start)} – {formatTime(s.end)}, {hoursText(shiftHours(s))}</p>
+            {extra[s.id] > 0 && <p className="text-sm">{money(extra[s.id])} extra for {holidayName(s.date) ?? "overtime or a holiday"}</p>}
             {s.note && <p className="break-words text-sm text-neutral-600">{s.note}</p>}
           </div>
           <div className="shrink-0 text-right">

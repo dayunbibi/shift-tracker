@@ -4,9 +4,10 @@ import { useState } from "react";
 import Page from "@/components/Page";
 import { hoursText, isDone, money, round2, summarize } from "@/lib/calc";
 import { addDays, formatRange, payPeriod, toKey } from "@/lib/dates";
+import { grossPay } from "@/lib/ontario";
 import { deductions, LATEST_YEAR } from "@/lib/payroll";
 import { updateData, useNow } from "@/lib/store";
-import type { AppData, PayStub } from "@/lib/types";
+import type { AppData, HolidayChoice, PayStub } from "@/lib/types";
 
 export default function PayPage() {
   return <Page>{(data) => <Pay data={data} />}</Page>;
@@ -19,15 +20,20 @@ function Pay({ data }: { data: AppData }) {
   const job = data.jobs.find((j) => j.id === picked) ?? data.jobs.find((j) => !j.archived)!;
   const period = payPeriod(job, date || toKey(new Date(now)));
 
-  const shifts = data.shifts.filter((s) => s.jobId === job.id && s.date >= period.start && s.date <= period.end && isDone(s, now));
-  const sum = summarize(shifts);
+  const ontario = data.settings.province === "ON";
+  const finished = data.shifts.filter((s) => isDone(s, now));
+  const sum = summarize(finished.filter((s) => s.jobId === job.id && s.date >= period.start && s.date <= period.end));
+  const pay = grossPay(job, finished, period, toKey(new Date(now)), ontario);
   const chequeTips = job.tipsPaid === "cheque" ? sum.tips : 0;
   const directTips = round2(sum.tips - chequeTips);
-  const vacation = job.vacationPay ? round2(sum.wages * 0.04) : 0;
-  const gross = round2(sum.wages + vacation + chequeTips);
+  const gross = round2(pay.total + chequeTips);
   const year = Number(period.end.slice(0, 4));
   const d = deductions(gross, job.payFrequency, data.settings.province, year);
   const stub = data.stubs.find((s) => s.jobId === job.id && s.periodStart === period.start);
+
+  const pickHoliday = (day: string, choice: HolidayChoice) => updateData((d) => ({
+    ...d, jobs: d.jobs.map((j) => (j.id === job.id ? { ...j, holidays: { ...j.holidays, [day]: choice } } : j)),
+  }));
 
   return (
     <>
@@ -47,8 +53,11 @@ function Pay({ data }: { data: AppData }) {
           <button type="button" className="link" onClick={() => setDate(addDays(period.end, 1))}>Next</button>
         </div>
         <dl className="mt-2 divide-y divide-neutral-200">
-          <Line name={`Wages, ${hoursText(sum.hours)}`} value={sum.wages} />
-          {job.vacationPay && <Line name="Vacation pay, 4%" value={vacation} />}
+          <Line name={`Wages, ${hoursText(pay.regular.hours)}`} value={pay.regular.pay} />
+          {pay.overtime.hours > 0 && <Line name={`Overtime at 1.5x, ${hoursText(pay.overtime.hours)}`} value={pay.overtime.pay} />}
+          {pay.holidayWork.hours > 0 && <Line name={`Holiday hours at 1.5x, ${hoursText(pay.holidayWork.hours)}`} value={pay.holidayWork.pay} />}
+          {pay.days.filter((h) => h.pay > 0).map((h) => <Line key={h.date} name={`Holiday pay, ${h.name}`} value={h.pay} />)}
+          {job.vacationPay && <Line name="Vacation pay, 4%" value={pay.vacation} />}
           {chequeTips !== 0 && <Line name="Tips on cheque" value={chequeTips} />}
           <Line name="CPP" value={-d.cpp} />
           <Line name="EI" value={-d.ei} />
@@ -59,12 +68,31 @@ function Pay({ data }: { data: AppData }) {
           {directTips !== 0 && <Line name="In your pocket" value={round2(d.net + directTips)} bold />}
         </dl>
         <p className="mt-3 text-sm text-neutral-600">
-          An estimate, not tax advice. Overtime and holiday pay aren&apos;t included.
+          An estimate, not tax advice. {ontario ? "Overtime starts after 44 hours in a week at this job." : "Overtime and holiday pay aren't included for your province yet."}
           {data.settings.province !== "ON" && " Provincial tax isn't included for your province yet, so your cheque will be lower."}
           {directTips !== 0 && " Tips count as income, so you report them at tax time even when nothing was taken off."}
           {year > LATEST_YEAR && ` Rates for ${year} aren't in the app yet, so this uses ${LATEST_YEAR}.`}
         </p>
       </section>
+      {pay.days.length > 0 && (
+        <section className="card mt-4 space-y-4">
+          <div>
+            <h2 className="font-semibold">Public holidays</h2>
+            <p className="text-sm">Holiday pay is your regular wages from the four weeks before, divided by 20. It&apos;s small or $0 if you just started.</p>
+          </div>
+          {pay.days.map((h) => (
+            <div key={h.date}>
+              <label className="label" htmlFor={`holiday-${h.date}`}>{h.name}, {h.worked ? "you worked" : "you didn't work"}</label>
+              <select id={`holiday-${h.date}`} className="field" value={h.choice} onChange={(e) => pickHoliday(h.date, e.target.value as HolidayChoice)}>
+                <option value="paid">{h.worked ? "Holiday pay and 1.5x for my hours" : "Holiday pay"}</option>
+                <option value="later">Paid day off later instead</option>
+                <option value="none">No holiday pay, I missed a shift</option>
+              </select>
+            </div>
+          ))}
+          <p className="text-sm text-neutral-600">Missing your scheduled shift right before or after a holiday, without a good reason, can cost you the holiday pay.</p>
+        </section>
+      )}
       <StubCheck key={`${job.id}-${period.start}`} jobId={job.id} periodStart={period.start} stub={stub} hours={sum.hours} gross={gross} net={d.net} />
     </>
   );

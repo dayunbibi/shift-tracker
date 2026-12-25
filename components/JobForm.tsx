@@ -19,6 +19,7 @@ export default function JobForm({ job, onDone }: { job?: Job; onDone?: () => voi
     e.preventDefault();
     if (!name.trim()) return setError("Add the name of the place.");
     const saved: Job = {
+      ...job, // keeps the holiday choices
       id: job?.id ?? newId(),
       name: name.trim(),
       wage: Number(wage),

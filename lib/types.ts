@@ -1,6 +1,11 @@
 export type PayFrequency = "weekly" | "biweekly" | "semimonthly" | "monthly";
 export type Province = "ON" | "OTHER";
 
+// paid: holiday pay, and 1.5x for any hours worked
+// later: normal wage now, and a paid day off another time
+// none: no holiday pay (missed the shift before or after), still 1.5x for hours worked
+export type HolidayChoice = "paid" | "later" | "none";
+
 export type Job = {
   id: string;
   name: string;
@@ -12,6 +17,7 @@ export type Job = {
   payFrequency: PayFrequency;
   payStart: string; // first day of any pay period, YYYY-MM-DD
   archived: boolean;
+  holidays?: Record<string, HolidayChoice>; // by date, "paid" when missing
 };
 
 export type Shift = {

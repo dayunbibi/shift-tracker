@@ -9,6 +9,7 @@ A shift and tip tracker for part-time workers in Canada. It shows what you reall
 - Tips and tip-out, with a reminder for shifts missing tips
 - Real hourly rate by week, job and day of the week
 - Planned shifts and an optional weekly hours limit across all jobs
+- Ontario overtime (after 44 hours a week) and public holiday pay
 - Pay estimate with CPP, EI, federal and Ontario tax
 - Pay stub check for missing hours or pay
 - Optional account that syncs shifts between devices
@@ -28,6 +29,7 @@ Open http://localhost:3000. Run `npm test` for the pay and date tests.
 Next.js, TypeScript and Tailwind CSS. Data is saved in the browser first (localStorage), so the app works offline and without an account. If you sign in, it syncs to Supabase.
 
 - `lib/calc.ts`: hours, tips and hourly rate
+- `lib/ontario.ts`: overtime and public holiday rules
 - `lib/payroll.ts`: CPP, EI and tax rates for 2026 and 2027. Update it every January from the CRA payroll tables (T4032).
 - `lib/store.ts`: saving and loading
 - `lib/merge.ts` and `lib/sync.ts`: merging changes from two devices
@@ -42,6 +44,7 @@ Without these the app still runs, just without sign-in.
 
 ## Not included yet
 
-- Overtime and holiday pay
+- Overtime and holiday pay outside Ontario
+- Holiday pay for a day off taken later
 - Provincial tax outside Ontario, and Quebec payroll (QPP and QPIP)
 - Yearly CPP and EI maximums

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { hoursText, isDone, money, overlaps, shiftHours, summarize } from "@/lib/calc";
 import { formatDay, toKey } from "@/lib/dates";
+import { extraPay } from "@/lib/ontario";
 import { newId, updateData, useNow } from "@/lib/store";
 import type { AppData, Shift } from "@/lib/types";
 
@@ -49,7 +50,8 @@ export default function ShiftForm({ data, shift, preset }: Props) {
     note: note.trim(),
   };
   const hours = ready ? shiftHours(draft) : 0;
-  const totals = ready ? summarize([draft]) : null;
+  const extra = ready ? extraPay(data, [...data.shifts.filter((s) => s.id !== shift?.id), draft]) : {};
+  const totals = ready ? summarize([draft], extra) : null;
   const clash = ready ? data.shifts.find((s) => s.id !== shift?.id && overlaps(s, draft)) : undefined;
   const planned = ready && !isDone(draft, now);
 
@@ -128,6 +130,7 @@ export default function ShiftForm({ data, shift, preset }: Props) {
           <p className="text-sm">{planned ? (job.getsTips ? "Expected, before tips" : "Expected") : "This shift, per hour"}</p>
           <p className="text-4xl font-bold">{money(planned ? totals.wages : totals.hourly)}</p>
           <p className="mt-1 text-sm">{hoursText(hours)} at {money(draft.wage)}, total {money(totals.total)}</p>
+          {extra[draft.id] > 0 && <p className="text-sm">Includes {money(extra[draft.id])} extra for overtime or a public holiday.</p>}
         </section>
       )}
       {hours > 14 && <p className="text-sm font-semibold text-red-800">That&apos;s {hoursText(hours)}. Check AM and PM.</p>}
