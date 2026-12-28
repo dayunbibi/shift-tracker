@@ -7,6 +7,10 @@ import type { AppData, HolidayChoice, Job, Shift } from "./types";
 const OVERTIME_AFTER = 44;
 const VACATION = 0.04;
 
+// Toronto uses the Ontario rate. The new one is announced by April 1 and starts every October 1:
+// ontario.ca/minimumwage
+export const MINIMUM_WAGE = { general: 17.95, student: 16.9, since: "Oct 2026" };
+
 // nth Monday of a month (month is 0-11)
 function monday(year: number, month: number, nth: number) {
   const first = new Date(year, month, 1).getDay();

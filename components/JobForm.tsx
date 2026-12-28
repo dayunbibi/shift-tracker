@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import MinimumWage from "@/components/MinimumWage";
 import { toKey, weekStart } from "@/lib/dates";
 import { newId, updateData } from "@/lib/store";
 import type { Job, PayFrequency } from "@/lib/types";
@@ -49,6 +50,7 @@ export default function JobForm({ job, onDone }: { job?: Job; onDone?: () => voi
         <label className="label" htmlFor="job-wage">Hourly wage ($)</label>
         <input id="job-wage" type="number" inputMode="decimal" required min="0.01" step="0.01" className="field" value={wage} onChange={(e) => setWage(e.target.value)} />
         {job && <p className="mt-1 text-sm text-mist">A new wage only applies to shifts you add from now on.</p>}
+        <MinimumWage />
       </div>
       <label className={check}>
         <input type="checkbox" className="size-5" checked={getsTips} onChange={(e) => setGetsTips(e.target.checked)} />

@@ -10,6 +10,7 @@ A shift and tip tracker for part-time workers in Canada. It shows how much you'v
 - Earnings by week, month or year, before and after tax
 - Hourly rate with tips, by job and day of the week
 - Planned shifts and an optional weekly hours limit across all jobs
+- Ontario minimum wage shown next to your own wage
 - Ontario overtime (after 44 hours a week) and public holiday pay
 - Pay estimate with CPP, EI, federal and Ontario tax
 - Pay stub check for missing hours or pay
@@ -31,7 +32,7 @@ Next.js, TypeScript and Tailwind CSS. Data is saved in the browser first (localS
 
 - `lib/calc.ts`: hours, tips and hourly rate
 - `lib/earnings.ts`: totals for the home screen
-- `lib/ontario.ts`: overtime and public holiday rules
+- `lib/ontario.ts`: overtime, public holiday rules and the minimum wage. Update the minimum wage every October 1 from ontario.ca/minimumwage.
 - `lib/payroll.ts`: CPP, EI and tax rates for 2026 and 2027. Update it every January from the CRA payroll tables (T4032).
 - `lib/store.ts`: saving and loading
 - `lib/merge.ts` and `lib/sync.ts`: merging changes from two devices
