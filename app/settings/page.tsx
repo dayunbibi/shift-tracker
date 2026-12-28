@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import JobForm from "@/components/JobForm";
+import MinimumWage from "@/components/MinimumWage";
 import { money, round2, shiftHours, shiftWages } from "@/lib/calc";
 import { toKey } from "@/lib/dates";
 import { extraPay } from "@/lib/ontario";
@@ -107,6 +108,7 @@ export default function SettingsPage() {
             <option value="ON">Ontario</option>
             <option value="OTHER">Another province (not Quebec)</option>
           </select>
+          <MinimumWage />
         </div>
         <div>
           <label className="label" htmlFor="limit">Weekly hours limit (optional)</label>
